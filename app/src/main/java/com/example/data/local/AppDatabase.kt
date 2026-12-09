@@ -4,13 +4,15 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @Database(
     entities = [VendorEntity::class, EventEntity::class, PaymentEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -18,19 +20,25 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun micescapeDao(): MicescapeDao
 
     companion object {
+        private val addVendorWebsite = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE vendors ADD COLUMN websiteUrl TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun getDatabase(context: Context, scope: CoroutineScope): AppDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,
                 AppDatabase::class.java,
                 "micescape_portfolio_demo"
-            ).build().also { database ->
+            ).addMigrations(addVendorWebsite).build().also { database ->
                 scope.launch(Dispatchers.IO) { populateDatabase(database.micescapeDao()) }
             }
         }
 
         suspend private fun populateDatabase(dao: MicescapeDao) {
             val locations = listOf(
-                "Bengaluru, Karnataka", "Mumbai, Maharashtra", "Delhi / NCR",
+                "Bengaluru, Karnataka", MUMBAI_VENDOR_LOCATION, "Delhi / NCR",
                 "Jaipur, Rajasthan", "Hyderabad, Telangana", "Chennai, Tamil Nadu"
             )
             val services = linkedMapOf(
@@ -53,7 +61,7 @@ abstract class AppDatabase : RoomDatabase() {
                     )
                 }
             }
-            dao.insertVendors(catalog)
+            dao.insertVendors(mumbaiVendors + catalog)
         }
     }
 }

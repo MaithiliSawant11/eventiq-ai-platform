@@ -2,6 +2,7 @@ package com.example
 
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -29,5 +30,15 @@ class GreetingScreenshotTest {
 
     signIn.performClick()
     composeTestRule.onNodeWithTag("dashboard_screen").assertIsDisplayed()
+  }
+  @Test
+  fun vendorDirectoryDisplaysRealListingsWithBundledPhotos() {
+    composeTestRule.onNodeWithText("Sign in as Demo").performClick()
+    composeTestRule.onNodeWithTag("nav_vendors").performClick()
+    composeTestRule.waitUntil(timeoutMillis = 5_000) {
+      composeTestRule.onAllNodesWithTag("vendor_photo_mumbai-foodlink").fetchSemanticsNodes().isNotEmpty()
+    }
+    composeTestRule.onNodeWithTag("vendor_photo_mumbai-foodlink").assertIsDisplayed()
+    composeTestRule.onNodeWithText("Foodlink").assertIsDisplayed()
   }
 }

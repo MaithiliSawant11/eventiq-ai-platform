@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -19,11 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import com.example.R
+import com.example.data.local.MUMBAI_VENDOR_LOCATION
 import com.example.data.local.VendorEntity
 import com.example.ui.viewmodel.MicescapeViewModel
 
@@ -45,7 +49,7 @@ fun VendorsScreen(
     )
 
     val locations = listOf(
-        "Bengaluru, Karnataka", "Mumbai, Maharashtra", "Delhi / NCR",
+        MUMBAI_VENDOR_LOCATION, "Bengaluru, Karnataka", "Delhi / NCR",
         "Jaipur, Rajasthan", "Hyderabad, Telangana", "Chennai, Tamil Nadu"
     )
 
@@ -76,7 +80,11 @@ fun VendorsScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Browse sample listings by city and category. Tap the heart to save a favorite.",
+                            text = if (selectedLocation == MUMBAI_VENDOR_LOCATION) {
+                                    "Browse Mumbai businesses and sample listings by category."
+                                } else {
+                                    "Browse sample listings by category."
+                                },
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -193,6 +201,9 @@ fun VendorCardItem(
     vendor: VendorEntity,
     onToggleFavorite: () -> Unit
 ) {
+    val uriHandler = LocalUriHandler.current
+    var linkFailed by remember(vendor.websiteUrl) { mutableStateOf(false) }
+
     Card(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
@@ -209,12 +220,30 @@ fun VendorCardItem(
                     .fillMaxWidth()
                     .height(180.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Store,
-                    contentDescription = null,
-                    modifier = Modifier.align(Alignment.Center).size(38.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
+                val photo = when (vendor.category) {
+                    "Caterers" -> R.drawable.vendor_catering
+                    "Decorators" -> R.drawable.vendor_floral
+                    "Mehendi" -> R.drawable.vendor_mehendi
+                    "Makeup Artists" -> R.drawable.vendor_makeup
+                    "Photographers" -> R.drawable.vendor_photography
+                    "Theme Decor" -> R.drawable.vendor_theme
+                    else -> null
+                }
+                if (photo != null) {
+                    Image(
+                        painter = painterResource(photo),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize().testTag("vendor_photo_${vendor.id}")
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Default.Store,
+                        contentDescription = null,
+                        modifier = Modifier.align(Alignment.Center).size(38.dp),
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                }
 
                 // Category Tag
                 Surface(
@@ -233,6 +262,19 @@ fun VendorCardItem(
                         ),
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
+                }
+
+                if (photo != null) {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        modifier = Modifier.align(Alignment.BottomEnd).padding(8.dp)
+                    ) {
+                        Text(
+                            text = "Category photo",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
                 }
 
                 // Heart Favorite Button
@@ -272,6 +314,10 @@ fun VendorCardItem(
                     )
 
 
+                }
+
+                if (vendor.websiteUrl.isBlank()) {
+                    Text("Sample listing", style = MaterialTheme.typography.labelSmall)
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))
@@ -318,6 +364,14 @@ fun VendorCardItem(
                             )
                         )
                     }
+                }
+                if (vendor.websiteUrl.isNotBlank()) {
+                    TextButton(onClick = {
+                        linkFailed = runCatching { uriHandler.openUri(vendor.websiteUrl) }.isFailure
+                    }) {
+                        Text("View business")
+                    }
+                    if (linkFailed) Text("Could not open the business link.")
                 }
             }
         }

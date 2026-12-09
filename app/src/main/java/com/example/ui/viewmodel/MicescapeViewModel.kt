@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.AppDatabase
 import com.example.data.local.EventEntity
+import com.example.data.local.MUMBAI_VENDOR_LOCATION
 import com.example.data.local.VendorEntity
 import com.example.data.repository.MicescapeRepository
 import kotlinx.coroutines.channels.BufferOverflow
@@ -39,7 +40,7 @@ class MicescapeViewModel(application: Application) : AndroidViewModel(applicatio
     val selectedVendorCategory: StateFlow<String> = _selectedVendorCategory.asStateFlow()
 
     // Selected Location for Vendors Filter
-    private val _selectedLocation = MutableStateFlow("Bengaluru, Karnataka")
+    private val _selectedLocation = MutableStateFlow(MUMBAI_VENDOR_LOCATION)
     val selectedLocation: StateFlow<String> = _selectedLocation.asStateFlow()
 
     val userName = "Demo Planner"
@@ -49,7 +50,7 @@ class MicescapeViewModel(application: Application) : AndroidViewModel(applicatio
         _selectedVendorCategory.flatMapLatest(repository::getVendorsByCategory),
         _selectedLocation
     ) { vendors, location ->
-        vendors.filter { it.id.startsWith("demo-") && it.location == location }
+        vendors.filter { it.location == location }.sortedBy { it.websiteUrl.isBlank() }
     }
         .stateIn(
             scope = viewModelScope,

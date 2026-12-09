@@ -11,11 +11,11 @@ MICESCAPE is an Android event-planning portfolio demo. It opens with **Sign in a
 ## Recruiter walkthrough
 
 1. Select **New Event**, enter event details, and save it as a draft or create an active event. Resume a draft from **Your events** and verify the dashboard updates after you create or delete an event.
-2. In **Vendors**, switch cities or categories, favorite a sample vendor, and use the favorites filter.
+2. In **Vendors**, browse six Mumbai businesses, open a business link, and save a favorite. Switch cities to see sample listings.
 3. In **AI Tools**, try a Wedding with 200 guests. Tap **Estimate budget** for an illustrative INR estimate, then **Find Mumbai venues** to get up to five listings ranked by capacity fit.
 
-Demo events and vendor favorites stay on the device between visits. Sign-in, event planning, vendor browsing, budget estimation, and venue matching run locally. External venue source links use the browser.
+Demo events and vendor favorites stay on the device between visits. Sign-in, event planning, vendor browsing, budget estimation, and venue matching run locally. Business and venue source links use the browser.
 
 ## EventIQ model and data
 
-The APK includes a budget model trained on synthetic event data, 21 Mumbai venue listings with published capacity data, and a fictional six-city vendor directory. The training notebook and optional authenticated API are in `backend/`. The Android demo runs independently of that API. With the backend requirements installed, run `python backend/export_android.py` to regenerate the planner assets.
+The APK includes a budget model trained on synthetic event data, 21 Mumbai venue listings with published capacity data, and six real Mumbai businesses, and clearly labeled sample vendor listings. Vendor cards use bundled category photos. The training notebook and optional authenticated API are in `backend/`. The Android demo runs independently of that API. With the backend requirements installed, run `python backend/export_android.py` to regenerate the planner assets.

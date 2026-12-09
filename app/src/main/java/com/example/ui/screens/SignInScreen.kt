@@ -1,368 +1,145 @@
 package com.example.ui.screens
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import android.app.Application
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.ui.MicescapeApp
 import com.example.ui.viewmodel.MicescapeViewModel
+import com.google.firebase.FirebaseApp
+import com.google.firebase.auth.FirebaseAuth
 
 @Composable
-fun SignInScreen(
-    viewModel: MicescapeViewModel,
-    onLoginSuccess: () -> Unit
-) {
-    var email by remember { mutableStateOf("rahul.sharma@micescape.in") }
-    var password by remember { mutableStateOf("micescape2024") }
+fun AccountGate() {
+    val application = LocalContext.current.applicationContext as Application
+    val auth = remember {
+        FirebaseApp.getApps(application).firstOrNull { it.name == FirebaseApp.DEFAULT_APP_NAME }
+            ?.let { FirebaseAuth.getInstance(it) }
+    }
+    if (auth == null) {
+        Text("Account service is not configured.", Modifier.padding(24.dp))
+        return
+    }
 
+    var user by remember { mutableStateOf(auth.currentUser) }
+    var verifiedUid by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
+
+    fun verifySession() {
+        val current = auth.currentUser ?: return
+        busy = true
+        current.reload().addOnCompleteListener { refresh ->
+            if (auth.currentUser?.uid == current.uid && refresh.isSuccessful && current.isEmailVerified) {
+                current.getIdToken(true).addOnCompleteListener { token ->
+                    if (auth.currentUser?.uid == current.uid && token.isSuccessful) {
+                        verifiedUid = current.uid
+                        message = ""
+                    } else message = "Could not refresh your session. Try again."
+                    busy = false
+                }
+            } else {
+                message = if (refresh.isSuccessful) "Open the verification link in your email first."
+                    else "Could not verify your session. Try again or sign out."
+                busy = false
+            }
+        }
+    }
+
+    DisposableEffect(auth) {
+        val listener = FirebaseAuth.AuthStateListener {
+            user = it.currentUser
+            if (verifiedUid != user?.uid) verifiedUid = null
+        }
+        auth.addAuthStateListener(listener)
+        onDispose { auth.removeAuthStateListener(listener) }
+    }
+    LaunchedEffect(Unit) { if (auth.currentUser != null) verifySession() }
+
+    val account = user
+    if (account != null && account.uid == verifiedUid) {
+        val factory = remember(account.uid) {
+            viewModelFactory {
+                initializer { MicescapeViewModel(application, account.uid, account.email.orEmpty()) }
+            }
+        }
+        key(account.uid) {
+            MicescapeApp(viewModel = viewModel(key = account.uid, factory = factory))
+        }
+        return
+    }
+
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var signingUp by remember { mutableStateOf(false) }
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surface)
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp)
-            .testTag("login_screen"),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Mobile Brand Header
-        Text(
-            text = "MICESCAPE",
-            style = MaterialTheme.typography.displayMedium.copy(
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary,
-                letterSpacing = (-0.5).sp
+        Text("MICESCAPE", style = MaterialTheme.typography.headlineMedium)
+        if (account == null) {
+            Text(if (signingUp) "Create your account" else "Sign in")
+            OutlinedTextField(email, { email = it }, label = { Text("Email") }, singleLine = true)
+            OutlinedTextField(
+                password, { password = it }, label = { Text("Password") },
+                visualTransformation = PasswordVisualTransformation(), singleLine = true
             )
-        )
-        Text(
-            text = "Enterprise Event Solutions",
-            style = MaterialTheme.typography.bodySmall.copy(
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                letterSpacing = 0.5.sp
-            )
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Branding Banner / Stats Card
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.primary
-            ),
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth().testTag("login_stats_card")
-        ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-                Text(
-                    text = "The enterprise standard for high-stakes event coordination across the subcontinent.",
-                    style = MaterialTheme.typography.bodyMedium.copy(
-                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.9f)
-                    )
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text(
-                            text = "500+",
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.secondaryContainer
-                            )
-                        )
-                        Text(
-                            text = "Professional Agencies",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
-                            )
-                        )
-                    }
-
-                    Column {
-                        Text(
-                            text = "12k+",
-                            style = MaterialTheme.typography.headlineMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.secondaryContainer
-                            )
-                        )
-                        Text(
-                            text = "Events Managed",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
-                            )
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Enterprise Security Badge
-                Surface(
-                    color = Color.White.copy(alpha = 0.15f),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(18.dp)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Security,
-                                contentDescription = "Security",
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Column {
-                            Text(
-                                text = "Enterprise Security",
-                                style = MaterialTheme.typography.labelMedium.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                            )
-                            Text(
-                                text = "SOC2 Type II Compliant & End-to-end encrypted",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f)
-                                )
-                            )
+            Button(enabled = !busy && email.isNotBlank() && password.isNotBlank(), onClick = {
+                if (signingUp && password.length < 12) {
+                    message = "Use at least 12 characters for your password."
+                } else {
+                    busy = true
+                    message = ""
+                    val operation = if (signingUp) auth.createUserWithEmailAndPassword(email.trim(), password)
+                        else auth.signInWithEmailAndPassword(email.trim(), password)
+                    operation.addOnCompleteListener { result ->
+                        if (!result.isSuccessful) {
+                            message = "Could not continue. Check your details or reset your password."
+                            busy = false
+                        } else {
+                            password = ""
+                            if (signingUp) {
+                                result.result.user?.sendEmailVerification()?.addOnCompleteListener { sent ->
+                                    message = if (sent.isSuccessful) "Verification email sent." else "Could not send the email. Try resending."
+                                    busy = false
+                                } ?: run { busy = false }
+                            } else verifySession()
                         }
                     }
                 }
+            }) { Text(if (signingUp) "Create account" else "Sign in") }
+            TextButton(enabled = !busy, onClick = { signingUp = !signingUp; message = "" }) {
+                Text(if (signingUp) "Back to sign in" else "Create an account")
             }
+            TextButton(enabled = !busy && email.isNotBlank(), onClick = {
+                busy = true
+                auth.sendPasswordResetEmail(email.trim()).addOnCompleteListener {
+                    message = "If the account exists, check your inbox for a password reset link."
+                    busy = false
+                }
+            }) { Text("Reset password") }
+        } else {
+            Text("Verify ${account.email.orEmpty()} to use the app.")
+            Button(enabled = !busy, onClick = { verifySession() }) { Text("I've verified my email") }
+            TextButton(enabled = !busy, onClick = {
+                busy = true
+                account.sendEmailVerification().addOnCompleteListener {
+                    message = if (it.isSuccessful) "Verification email sent." else "Could not send the email. Try again later."
+                    busy = false
+                }
+            }) { Text("Resend verification email") }
+            TextButton(enabled = !busy, onClick = { auth.signOut(); message = "" }) { Text("Sign out") }
         }
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Sign In Form Header
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalAlignment = Alignment.Start
-        ) {
-            Text(
-                text = "Sign In",
-                style = MaterialTheme.typography.headlineSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = "Enter your corporate credentials to access the dashboard.",
-                style = MaterialTheme.typography.bodyMedium.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            )
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Email Input
-        OutlinedTextField(
-            value = email,
-            onValueChange = { email = it },
-            label = { Text("Business Email") },
-            leadingIcon = { Icon(Icons.Default.Mail, contentDescription = "Email") },
-            placeholder = { Text("name@agency.com") },
-            modifier = Modifier.fillMaxWidth().testTag("login_email_input"),
-            shape = RoundedCornerShape(12.dp)
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Password Input
-        OutlinedTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Password") },
-            leadingIcon = { Icon(Icons.Default.Lock, contentDescription = "Password") },
-            placeholder = { Text("••••••••") },
-            visualTransformation = PasswordVisualTransformation(),
-            modifier = Modifier.fillMaxWidth().testTag("login_password_input"),
-            shape = RoundedCornerShape(12.dp)
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            TextButton(onClick = { }) {
-                Text(
-                    text = "Forgot password?",
-                    style = MaterialTheme.typography.labelMedium.copy(
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Primary Submit Button
-        Button(
-            onClick = { viewModel.signIn(email, password, onLoginSuccess) },
-            shape = RoundedCornerShape(12.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.colorScheme.primary
-            ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .testTag("sign_in_button")
-        ) {
-            Text(
-                text = "Sign In to Dashboard",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimary
-                )
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
-                contentDescription = "Arrow",
-                tint = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Divider OR
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
-            Text(
-                text = " OR ",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    color = MaterialTheme.colorScheme.outline,
-                    fontWeight = FontWeight.Bold
-                ),
-                modifier = Modifier.padding(horizontal = 8.dp)
-            )
-            HorizontalDivider(modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
-        }
-
-        Spacer(modifier = Modifier.height(20.dp))
-
-        // Google Workspace SSO Option
-        OutlinedButton(
-            onClick = { viewModel.signIn(email, password, onLoginSuccess) },
-            shape = RoundedCornerShape(12.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(48.dp)
-                .testTag("google_sso_button")
-        ) {
-            Icon(
-                imageVector = Icons.Default.AccountCircle,
-                contentDescription = "Google Workspace",
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Login with Google Workspace",
-                style = MaterialTheme.typography.labelLarge.copy(
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-            )
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-
-        // Contact Sales
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "Don't have an agency account? ",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            )
-            TextButton(onClick = { }) {
-                Text(
-                    text = "Contact Sales",
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.secondary
-                    )
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        // Footer
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = Icons.Default.Verified,
-                contentDescription = "Verified",
-                tint = MaterialTheme.colorScheme.outline,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "Trusted by 500+ Indian Event Planning Agencies",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    color = MaterialTheme.colorScheme.outline,
-                    fontSize = 11.sp
-                )
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            listOf("PRIVACY POLICY", "TERMS OF SERVICE", "HELP CENTER").forEach { item ->
-                Text(
-                    text = item,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 10.sp,
-                        color = MaterialTheme.colorScheme.outlineVariant,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.5.sp
-                    )
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
+        if (busy) LinearProgressIndicator()
+        if (message.isNotBlank()) Text(message)
     }
 }

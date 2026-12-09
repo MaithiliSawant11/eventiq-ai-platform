@@ -29,17 +29,15 @@ enum class MicescapeScreen {
     VENDORS,
     CREATE_EVENT,
     AI_TOOLS,
-    PROFILE,
-    SIGN_IN
+    PROFILE
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MicescapeApp(
-    viewModel: MicescapeViewModel = viewModel()
+    viewModel: MicescapeViewModel
 ) {
     var currentScreen by remember { mutableStateOf(MicescapeScreen.DASHBOARD) }
-    val isAuthenticated by viewModel.isAuthenticated.collectAsState()
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -47,14 +45,6 @@ fun MicescapeApp(
         viewModel.userNotification.collectLatest { message ->
             snackbarHostState.showSnackbar(message)
         }
-    }
-
-    if (!isAuthenticated) {
-        SignInScreen(
-            viewModel = viewModel,
-            onLoginSuccess = { currentScreen = MicescapeScreen.DASHBOARD }
-        )
-        return
     }
 
     Scaffold(
@@ -97,11 +87,7 @@ fun MicescapeApp(
                             .testTag("top_user_avatar"),
                         contentAlignment = Alignment.Center
                     ) {
-                        AsyncImage(
-                            model = "https://lh3.googleusercontent.com/aida-public/AB6AXuBYEIrAzP7iJkRxDG0erTx3Y4l4w1znP8gllVSiGoIbm12huLXRGlaCYGCeN4Y3XzksvqSBkNQGBRD-M3sSzAZFmr1uV82To7A0yf06r2CLxYi0ky__GLnygmIDh8WXtPe0hUMV6HbzmyCzrNAa4sRPbXEehNJvh0bC3C1oPm1CGAuzVONzMFzcBY_B3uhlEN1CsUt6QZaS-IV3Zg2_KfvD8J3rqjQQJ5ugJ5T4AGXS1L88EvKOEC61",
-                            contentDescription = "Rahul Sharma Avatar",
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        Text(viewModel.userName.take(1).uppercase())
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -221,11 +207,7 @@ fun MicescapeApp(
                 )
                 MicescapeScreen.PROFILE -> ProfileScreen(
                     viewModel = viewModel,
-                    onSignOut = { currentScreen = MicescapeScreen.SIGN_IN }
-                )
-                MicescapeScreen.SIGN_IN -> SignInScreen(
-                    viewModel = viewModel,
-                    onLoginSuccess = { currentScreen = MicescapeScreen.DASHBOARD }
+                    onSignOut = { currentScreen = MicescapeScreen.DASHBOARD }
                 )
                 else -> DashboardScreen(
                     viewModel = viewModel,

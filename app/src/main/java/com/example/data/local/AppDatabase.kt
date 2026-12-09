@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
-import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -19,37 +18,17 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun micescapeDao(): MicescapeDao
 
     companion object {
-        @Volatile
-        private var INSTANCE: AppDatabase? = null
-
-        fun getDatabase(context: Context, scope: CoroutineScope): AppDatabase {
-            return INSTANCE ?: synchronized(this) {
-                val instance = Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "micescape_db"
-                )
-                    .addCallback(AppDatabaseCallback(scope))
-                    .build()
-                INSTANCE = instance
-                instance
+        fun getDatabase(context: Context, scope: CoroutineScope, uid: String): AppDatabase {
+            return Room.databaseBuilder(
+                context.applicationContext,
+                AppDatabase::class.java,
+                "micescape_user_$uid"
+            ).build().also { database ->
+                scope.launch(Dispatchers.IO) { populateDatabase(database.micescapeDao()) }
             }
         }
 
-        private class AppDatabaseCallback(
-            private val scope: CoroutineScope
-        ) : RoomDatabase.Callback() {
-            override fun onCreate(db: SupportSQLiteDatabase) {
-                super.onCreate(db)
-                INSTANCE?.let { database ->
-                    scope.launch(Dispatchers.IO) {
-                        populateDatabase(database.micescapeDao())
-                    }
-                }
-            }
-        }
-
-        suspend fun populateDatabase(dao: MicescapeDao) {
+        suspend private fun populateDatabase(dao: MicescapeDao) {
             // Seed Vendors from mockup
             val initialVendors = listOf(
                 VendorEntity(
@@ -125,47 +104,6 @@ abstract class AppDatabase : RoomDatabase() {
             )
             dao.insertVendors(initialVendors)
 
-            // Seed Events
-            val initialEvents = listOf(
-                EventEntity(
-                    id = "e1",
-                    name = "The Singhania Gala",
-                    eventType = "Wedding",
-                    primaryDate = "Oct 12, 2024",
-                    startTime = "18:00",
-                    city = "Jaipur, RJ",
-                    guestCount = 450,
-                    budgetEstimate = 4500000.0,
-                    status = "Active",
-                    categoryBadge = "Heritage Wedding",
-                    imageUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuDjGXAGX02A9xmQwx85N736fBaaufmh3cjfE8hjdErBAtDGZ5xAJxZyOpef7Bz5Yi7-JlIWzBOlUhv_R06isgsfB3ZwTfHDMoLCtIX_ORzoiAFJ_5ofHcZHUNqYzwfklpfK8LOjJq3D1oN5E2386UayrLTar2WRz9_s8VFe1WqoOCwO_IqHqSZFxtjR3GvO3Bw8AQ6t80s5onHz6ah1HDRwKOGvj-M4Yea0LFHcNPR1mM-tGyBnvI_z"
-                ),
-                EventEntity(
-                    id = "e2",
-                    name = "NexGen Tech Summit",
-                    eventType = "Corporate",
-                    primaryDate = "Nov 05, 2024",
-                    startTime = "09:30",
-                    city = "Bengaluru, KA",
-                    guestCount = 1200,
-                    budgetEstimate = 3200000.0,
-                    status = "Active",
-                    categoryBadge = "Corporate Launch",
-                    imageUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuCO567PrQnLGxK-3lSXhR7KBbYUYAbWmpWJouqaTAOaqoKguuM-d9ZD0Q10cKr_X3RNktaHLpso5a8VqAL_6bUCP9dPBBGc8N0_Ws090oVPn0OERdpahTLfw2S6IejkdiDDy2cZOni4aheP1Du6CYXyEjpStao6xpBbA9UpReXg94iCyN46oST4JWKScZuw7-_Q3BDMpRCAkZKjzZcgPcwv8HFU2QL6Fhem9hdyUbpRFytlNyRYUJxM"
-                )
-            )
-            for (e in initialEvents) {
-                dao.insertEvent(e)
-            }
-
-            // Seed Payments
-            val initialPayments = listOf(
-                PaymentEntity("p1", "Royal Decor", "₹45,000", "Paid"),
-                PaymentEntity("p2", "Gourmet Spice", "₹1.2L", "Pending"),
-                PaymentEntity("p3", "Flash Media", "₹85,000", "Overdue"),
-                PaymentEntity("p4", "Heritage Stays", "₹2.4L", "Paid")
-            )
-            dao.insertPayments(initialPayments)
         }
     }
 }

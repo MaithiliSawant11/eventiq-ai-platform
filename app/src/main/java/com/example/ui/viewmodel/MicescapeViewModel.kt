@@ -28,9 +28,9 @@ data class CreateEventFormState(
     val currentStep: Int = 1
 )
 
-class MicescapeViewModel(application: Application) : AndroidViewModel(application) {
+class MicescapeViewModel(application: Application, uid: String, val userEmail: String) : AndroidViewModel(application) {
 
-    private val db = AppDatabase.getDatabase(application, viewModelScope)
+    private val db = AppDatabase.getDatabase(application, viewModelScope, uid)
     private val repository = MicescapeRepository(db.micescapeDao())
 
     // Selected Category for Vendors Filter
@@ -41,13 +41,8 @@ class MicescapeViewModel(application: Application) : AndroidViewModel(applicatio
     private val _selectedLocation = MutableStateFlow("Bengaluru, Karnataka")
     val selectedLocation: StateFlow<String> = _selectedLocation.asStateFlow()
 
-    // User authentication state
-    private val _isAuthenticated = MutableStateFlow(true)
-    val isAuthenticated: StateFlow<Boolean> = _isAuthenticated.asStateFlow()
-
-    // User details
-    val userName = "Rahul Sharma"
-    val userRole = "Mumbai Operations Manager"
+    val userName = userEmail.substringBefore('@')
+    val userRole = "Verified account"
 
     // Vendors Stream
     val vendors: StateFlow<List<VendorEntity>> = _selectedVendorCategory
@@ -177,15 +172,29 @@ class MicescapeViewModel(application: Application) : AndroidViewModel(applicatio
         }
     }
 
-    fun signIn(email: String, pass: String, onSuccess: () -> Unit) {
-        viewModelScope.launch {
-            _isAuthenticated.value = true
-            _userNotification.emit("Welcome back, $userName")
-            onSuccess()
+    fun deleteAccount(password: String, onError: (String) -> Unit) {
+        val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
+        val user = auth.currentUser
+        if (user == null || user.email != userEmail) {
+            onError("Sign in again to delete your account.")
+            return
+        }
+        val credential = com.google.firebase.auth.EmailAuthProvider.getCredential(userEmail, password)
+        user.reauthenticate(credential).addOnCompleteListener { authenticated ->
+            if (!authenticated.isSuccessful) {
+                onError("Could not confirm your password. Try again.")
+                return@addOnCompleteListener
+            }
+            user.delete().addOnCompleteListener { deleted ->
+                if (deleted.isSuccessful) {
+                    viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { db.clearAllTables() }
+                    auth.signOut()
+                } else onError("Could not delete the account. Try again.")
+            }
         }
     }
 
     fun signOut() {
-        _isAuthenticated.value = false
+        com.google.firebase.auth.FirebaseAuth.getInstance().signOut()
     }
 }

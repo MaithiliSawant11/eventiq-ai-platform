@@ -11,6 +11,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -26,6 +28,45 @@ fun ProfileScreen(
     viewModel: MicescapeViewModel,
     onSignOut: () -> Unit
 ) {
+    var deleting by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var deletePassword by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+    var deleteBusy by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var deleteError by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf("") }
+
+    if (deleting) {
+        AlertDialog(
+            onDismissRequest = { if (!deleteBusy) { deleting = false; deletePassword = "" } },
+            title = { Text("Delete your account?") },
+            text = {
+                Column {
+                    Text("This permanently removes your sign-in account and its events and preferences on this device.")
+                    OutlinedTextField(
+                        deletePassword, { deletePassword = it }, label = { Text("Password") },
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation()
+                    )
+                    if (deleteError.isNotBlank()) Text(deleteError)
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !deleteBusy && deletePassword.isNotBlank(), onClick = {
+                    deleteBusy = true
+                    viewModel.deleteAccount(deletePassword) {
+                        deleteError = it
+                        deleteBusy = false
+                    }
+                    deletePassword = ""
+                }) { Text("Permanently delete") }
+            },
+            dismissButton = {
+                TextButton(enabled = !deleteBusy, onClick = {
+                    deleting = false
+                    deletePassword = ""
+                    deleteError = ""
+                }) { Text("Cancel") }
+            }
+        )
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -55,11 +96,7 @@ fun ProfileScreen(
                             .background(MaterialTheme.colorScheme.primaryContainer),
                         contentAlignment = Alignment.Center
                     ) {
-                        AsyncImage(
-                            model = "https://lh3.googleusercontent.com/aida-public/AB6AXuBYEIrAzP7iJkRxDG0erTx3Y4l4w1znP8gllVSiGoIbm12huLXRGlaCYGCeN4Y3XzksvqSBkNQGBRD-M3sSzAZFmr1uV82To7A0yf06r2CLxYi0ky__GLnygmIDh8WXtPe0hUMV6HbzmyCzrNAa4sRPbXEehNJvh0bC3C1oPm1CGAuzVONzMFzcBY_B3uhlEN1CsUt6QZaS-IV3Zg2_KfvD8J3rqjQQJ5ugJ5T4AGXS1L88EvKOEC61",
-                            contentDescription = "Rahul Sharma",
-                            modifier = Modifier.fillMaxSize()
-                        )
+                        Text(viewModel.userName.take(1).uppercase())
                     }
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -78,20 +115,7 @@ fun ProfileScreen(
                         )
                     )
 
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(
-                            text = "Enterprise Agency Plan",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                fontWeight = FontWeight.Bold
-                            ),
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
-                    }
+
                 }
             }
         }
@@ -108,7 +132,7 @@ fun ProfileScreen(
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Text(
-                        text = "Organization Profile",
+                        text = "Account",
                         style = MaterialTheme.typography.titleMedium.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary
@@ -116,13 +140,7 @@ fun ProfileScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    ProfileRow(icon = Icons.Default.Business, label = "Company", value = "Micescape India Events Ltd.")
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    ProfileRow(icon = Icons.Default.Email, label = "Work Email", value = "rahul.sharma@micescape.in")
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    ProfileRow(icon = Icons.Default.Map, label = "Active Regions", value = "Mumbai, Bengaluru, Jaipur, Delhi")
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                    ProfileRow(icon = Icons.Default.VerifiedUser, label = "Security Standard", value = "SOC2 Type II - Encrypted")
+                    ProfileRow(icon = Icons.Default.Email, label = "Email", value = viewModel.userEmail)
                 }
             }
         }
@@ -138,19 +156,7 @@ fun ProfileScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(8.dp)) {
-                    TextButton(
-                        onClick = { },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.Settings, contentDescription = "Settings", tint = MaterialTheme.colorScheme.onSurface)
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text("Agency Preferences & Tax Info", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Medium)
-                        }
-                    }
+                    TextButton(onClick = { deleting = true }) { Text("Delete account") }
 
                     TextButton(
                         onClick = {

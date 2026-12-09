@@ -22,3 +22,5 @@ __pycache__/
 *.keystore
 app/build/
 .venv/
+
+app/google-services.json

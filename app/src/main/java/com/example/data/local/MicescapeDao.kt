@@ -13,7 +13,7 @@ interface MicescapeDao {
     @Query("SELECT * FROM vendors WHERE category = :category")
     fun getVendorsByCategory(category: String): Flow<List<VendorEntity>>
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertVendors(vendors: List<VendorEntity>)
 
     @Query("UPDATE vendors SET isFavorite = :isFavorite WHERE id = :id")

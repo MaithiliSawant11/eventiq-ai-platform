@@ -68,8 +68,19 @@ fun EventIqPlanner() {
 
 private fun request(route: String, body: JSONObject): JSONObject {
     require(BuildConfig.EVENTIQ_URL.isNotBlank()) { "Configure the EventIQ backend URL." }
-    val connection = URL(BuildConfig.EVENTIQ_URL.trimEnd('/') + route).openConnection() as HttpURLConnection
+    val url = URL(BuildConfig.EVENTIQ_URL.trimEnd('/') + route)
+    require(url.protocol == "https" || (BuildConfig.DEBUG && url.protocol == "http")) {
+        "A secure backend URL is required."
+    }
+    val user = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
+        ?: error("Sign in again.")
+    val token = com.google.android.gms.tasks.Tasks.await(
+        user.getIdToken(false), 10, java.util.concurrent.TimeUnit.SECONDS
+    ).token ?: error("Could not refresh your session.")
+    val connection = url.openConnection() as HttpURLConnection
     try {
+        connection.instanceFollowRedirects = false
+        connection.setRequestProperty("Authorization", "Bearer $token")
         connection.requestMethod = "POST"
         connection.connectTimeout = 10000
         connection.readTimeout = 20000

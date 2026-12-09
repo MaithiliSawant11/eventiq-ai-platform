@@ -2,12 +2,10 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
@@ -16,17 +14,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
 import com.example.ui.viewmodel.MicescapeViewModel
-import java.text.NumberFormat
-import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -36,6 +29,7 @@ fun CreateEventScreen(
     onExploreVenues: () -> Unit
 ) {
     val formState by viewModel.formState.collectAsState()
+    val savingEvent by viewModel.savingEvent.collectAsState()
 
     var eventTypeExpanded by remember { mutableStateOf(false) }
     var cityExpanded by remember { mutableStateOf(false) }
@@ -54,33 +48,8 @@ fun CreateEventScreen(
         // Breadcrumbs & Header
         item {
             Column(modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "EVENTS",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            letterSpacing = 1.sp
-                        )
-                    )
-                    Icon(
-                        imageVector = Icons.Default.ChevronRight,
-                        contentDescription = "Separator",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = "NEW EVENT",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.sp
-                        )
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Create New Event",
+                    text = if (formState.draft == null) "Create event" else "Edit draft",
                     style = MaterialTheme.typography.headlineLarge.copy(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -89,7 +58,7 @@ fun CreateEventScreen(
                 )
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Plan your next big celebration with precision. Fill in the details below to start coordinating with vendors and guests.",
+                    text = "Enter the event details, guest count, and estimated budget.",
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -288,6 +257,7 @@ fun CreateEventScreen(
                             value = formState.guestCountString,
                             onValueChange = { viewModel.updateFormGuests(it) },
                             label = { Text("Guests") },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             placeholder = { Text("450") },
                             modifier = Modifier
                                 .weight(1f)
@@ -303,6 +273,7 @@ fun CreateEventScreen(
                         value = formState.budgetEstimateString,
                         onValueChange = { viewModel.updateFormBudget(it) },
                         label = { Text("Initial Budget Estimate (₹)") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         placeholder = { Text("e.g. 500000") },
                         prefix = { Text("₹ ", fontWeight = FontWeight.Bold) },
                         modifier = Modifier
@@ -322,6 +293,7 @@ fun CreateEventScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 OutlinedButton(
+                    enabled = !savingEvent,
                     onClick = { viewModel.saveEvent(isDraft = true, onSuccess = onEventCreated) },
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.outlinedButtonColors(
@@ -339,6 +311,7 @@ fun CreateEventScreen(
                 }
 
                 Button(
+                    enabled = !savingEvent,
                     onClick = { viewModel.saveEvent(isDraft = false, onSuccess = onEventCreated) },
                     shape = RoundedCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(

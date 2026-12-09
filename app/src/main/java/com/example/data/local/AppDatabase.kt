@@ -18,11 +18,11 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun micescapeDao(): MicescapeDao
 
     companion object {
-        fun getDatabase(context: Context, scope: CoroutineScope, uid: String): AppDatabase {
+        fun getDatabase(context: Context, scope: CoroutineScope): AppDatabase {
             return Room.databaseBuilder(
                 context.applicationContext,
                 AppDatabase::class.java,
-                "micescape_user_$uid"
+                "micescape_portfolio_demo"
             ).build().also { database ->
                 scope.launch(Dispatchers.IO) { populateDatabase(database.micescapeDao()) }
             }

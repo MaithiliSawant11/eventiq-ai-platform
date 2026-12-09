@@ -5,11 +5,12 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.AppDatabase
 import com.example.data.local.EventEntity
-import com.example.data.local.PaymentEntity
 import com.example.data.local.VendorEntity
 import com.example.data.repository.MicescapeRepository
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 sealed interface UiState<out T> {
     object Loading : UiState<Nothing>
@@ -18,6 +19,7 @@ sealed interface UiState<out T> {
 }
 
 data class CreateEventFormState(
+    val draft: EventEntity? = null,
     val eventName: String = "",
     val eventType: String = "",
     val primaryDate: String = "",
@@ -27,9 +29,9 @@ data class CreateEventFormState(
     val budgetEstimateString: String = ""
 )
 
-class MicescapeViewModel(application: Application, uid: String, val userEmail: String) : AndroidViewModel(application) {
+class MicescapeViewModel(application: Application) : AndroidViewModel(application) {
 
-    private val db = AppDatabase.getDatabase(application, viewModelScope, uid)
+    private val db = AppDatabase.getDatabase(application, viewModelScope)
     private val repository = MicescapeRepository(db.micescapeDao())
 
     // Selected Category for Vendors Filter
@@ -40,8 +42,7 @@ class MicescapeViewModel(application: Application, uid: String, val userEmail: S
     private val _selectedLocation = MutableStateFlow("Bengaluru, Karnataka")
     val selectedLocation: StateFlow<String> = _selectedLocation.asStateFlow()
 
-    val userName = userEmail.substringBefore('@')
-    val userRole = "Verified account"
+    val userName = "Demo Planner"
 
     // Vendors Stream
     val vendors: StateFlow<List<VendorEntity>> = combine(
@@ -69,7 +70,10 @@ class MicescapeViewModel(application: Application, uid: String, val userEmail: S
     val formState: StateFlow<CreateEventFormState> = _formState.asStateFlow()
 
     // Toast notification state
-    private val _userNotification = MutableSharedFlow<String>()
+    private val _userNotification = MutableSharedFlow<String>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
     val userNotification = _userNotification.asSharedFlow()
 
     fun selectVendorCategory(category: String) {
@@ -116,6 +120,26 @@ class MicescapeViewModel(application: Application, uid: String, val userEmail: S
         _formState.update { it.copy(budgetEstimateString = budget) }
     }
 
+    private val _savingEvent = MutableStateFlow(false)
+    val savingEvent = _savingEvent.asStateFlow()
+
+    fun editDraft(draft: EventEntity) {
+        _formState.value = CreateEventFormState(
+            draft = draft,
+            eventName = draft.name,
+            eventType = draft.eventType,
+            primaryDate = draft.primaryDate,
+            startTime = draft.startTime,
+            city = draft.city,
+            guestCountString = draft.guestCount.takeIf { it > 0 }?.toString().orEmpty(),
+            budgetEstimateString = draft.budgetEstimate.takeIf { it > 0 }?.toString().orEmpty()
+        )
+    }
+
+    fun clearEventForm() {
+        _formState.value = CreateEventFormState()
+    }
+
     fun saveEvent(isDraft: Boolean = false, onSuccess: () -> Unit) {
         val form = _formState.value
         val enteredGuests = form.guestCountString.toIntOrNull()
@@ -129,58 +153,46 @@ class MicescapeViewModel(application: Application, uid: String, val userEmail: S
             return
         }
         val name = form.eventName.ifBlank { "Untitled Event" }
-        val guestCount = form.guestCountString.toIntOrNull() ?: 0
+        val guestCount = enteredGuests ?: 0
         val budget = enteredBudget ?: 0.0
 
+        if (!_savingEvent.compareAndSet(false, true)) return
         val newEvent = EventEntity(
-            id = "e_${System.currentTimeMillis()}",
+            id = form.draft?.id ?: UUID.randomUUID().toString(),
             name = name,
-            eventType = form.eventType.ifBlank { "Wedding" },
-            primaryDate = form.primaryDate.ifBlank { "Date to be decided" },
-            startTime = form.startTime.ifBlank { "Time to be decided" },
+            eventType = form.eventType,
+            primaryDate = form.primaryDate,
+            startTime = form.startTime,
             city = form.city.ifBlank { "Bengaluru" },
             guestCount = guestCount,
             budgetEstimate = budget,
             status = if (isDraft) "Draft" else "Active",
-            categoryBadge = form.eventType.ifBlank { "Special Celebration" },
-            imageUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuDx-LhDujTTPy3eftJHtM7V0uAmr7TQIaNso9o8TW7WwVWZKqO1Yk12sMg9LWAGjdyHCtqdQZG9LKOZQeOoFnYH9PV9K0eGS06EELR12VMt9Pb6pUseLVRP3GnYxwVuMA28K-yed4AKOARauik0yjEMFjzU-7eufqil32DgjLaDuCCu6_crMWmQorJ46MyroDFZHFZP7P69kOFEq02enP9ZHlnAao8rcv1EVaBe8OaD-Ko8Q3hHxoxE"
+            categoryBadge = form.eventType.ifBlank { "Event" },
+            createdAt = form.draft?.createdAt ?: System.currentTimeMillis()
         )
 
         viewModelScope.launch {
-            repository.createEvent(newEvent)
-            _userNotification.emit(if (isDraft) "Event draft saved!" else "Event created successfully!")
-            _formState.value = CreateEventFormState() // reset form
-            onSuccess()
+            try {
+                repository.createEvent(newEvent)
+                _userNotification.emit(if (isDraft) "Event draft saved!" else "Event created successfully!")
+                if (_formState.value == form) {
+                    clearEventForm()
+                    onSuccess()
+                }
+            } catch (_: android.database.sqlite.SQLiteException) {
+                _userNotification.emit("Could not save the event. Try again.")
+            } finally {
+                _savingEvent.value = false
+            }
         }
     }
 
     fun deleteEvent(event: EventEntity) {
-        viewModelScope.launch { repository.deleteEvent(event) }
-    }
-
-    fun deleteAccount(password: String, onError: (String) -> Unit) {
-        val auth = com.google.firebase.auth.FirebaseAuth.getInstance()
-        val user = auth.currentUser
-        if (user == null || user.email != userEmail) {
-            onError("Sign in again to delete your account.")
-            return
-        }
-        val credential = com.google.firebase.auth.EmailAuthProvider.getCredential(userEmail, password)
-        user.reauthenticate(credential).addOnCompleteListener { authenticated ->
-            if (!authenticated.isSuccessful) {
-                onError("Could not confirm your password. Try again.")
-                return@addOnCompleteListener
-            }
-            user.delete().addOnCompleteListener { deleted ->
-                if (deleted.isSuccessful) {
-                    viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { db.clearAllTables() }
-                    auth.signOut()
-                } else onError("Could not delete the account. Try again.")
+        viewModelScope.launch {
+            repository.deleteEvent(event)
+            _formState.update { form ->
+                if (form.draft?.id == event.id) CreateEventFormState() else form
             }
         }
-    }
-
-    fun signOut() {
-        com.google.firebase.auth.FirebaseAuth.getInstance().signOut()
     }
 }

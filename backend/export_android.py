@@ -22,7 +22,8 @@ def export():
     categories = preprocess["categorical"].categories_[0]
     scaler = preprocess["numeric"].named_steps["scaler"]
     trees = budget.named_steps["model"].estimators_
-    with (ASSETS / "budget.bin.gz").open("wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as output:
+    # Keep the gzip stream intact when Android packages the asset.
+    with (ASSETS / "budget.forest").open("wb") as raw, gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as output:
         output.write(struct.pack(">i", len(categories)))
         for category in categories:
             value = category.encode("ascii")

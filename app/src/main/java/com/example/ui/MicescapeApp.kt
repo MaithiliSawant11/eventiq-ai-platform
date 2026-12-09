@@ -9,6 +9,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -17,8 +18,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
 import com.example.ui.screens.*
 import com.example.ui.viewmodel.MicescapeViewModel
 import kotlinx.coroutines.flow.collectLatest
@@ -34,9 +33,10 @@ enum class MicescapeScreen {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MicescapeApp(
-    viewModel: MicescapeViewModel
+    viewModel: MicescapeViewModel,
+    onSignOut: () -> Unit
 ) {
-    var currentScreen by remember { mutableStateOf(MicescapeScreen.DASHBOARD) }
+    var currentScreen by rememberSaveable { mutableStateOf(MicescapeScreen.DASHBOARD) }
 
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -169,7 +169,10 @@ fun MicescapeApp(
         floatingActionButton = {
             if (currentScreen == MicescapeScreen.DASHBOARD || currentScreen == MicescapeScreen.VENDORS) {
                 ExtendedFloatingActionButton(
-                    onClick = { currentScreen = MicescapeScreen.CREATE_EVENT },
+                    onClick = {
+                        viewModel.clearEventForm()
+                        currentScreen = MicescapeScreen.CREATE_EVENT
+                    },
                     icon = { Icon(Icons.Default.Add, contentDescription = "Add Event") },
                     text = { Text("New Event", fontWeight = FontWeight.Bold) },
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -189,14 +192,21 @@ fun MicescapeApp(
             when (currentScreen) {
                 MicescapeScreen.DASHBOARD -> DashboardScreen(
                     viewModel = viewModel,
-                    onNavigateToCreateEvent = { currentScreen = MicescapeScreen.CREATE_EVENT }
+                    onEditDraft = { draft ->
+                        viewModel.editDraft(draft)
+                        currentScreen = MicescapeScreen.CREATE_EVENT
+                    }
                 )
                 MicescapeScreen.VENDORS -> VendorsScreen(
                     viewModel = viewModel
                 )
                 MicescapeScreen.CREATE_EVENT -> CreateEventScreen(
                     viewModel = viewModel,
-                    onEventCreated = { currentScreen = MicescapeScreen.DASHBOARD },
+                    onEventCreated = {
+                        if (currentScreen == MicescapeScreen.CREATE_EVENT) {
+                            currentScreen = MicescapeScreen.DASHBOARD
+                        }
+                    },
                     onExploreVenues = { currentScreen = MicescapeScreen.AI_TOOLS }
                 )
                 MicescapeScreen.AI_TOOLS -> {
@@ -205,7 +215,7 @@ fun MicescapeApp(
                 }
                 MicescapeScreen.PROFILE -> ProfileScreen(
                     viewModel = viewModel,
-                    onSignOut = { currentScreen = MicescapeScreen.DASHBOARD }
+                    onSignOut = onSignOut
                 )
 
             }

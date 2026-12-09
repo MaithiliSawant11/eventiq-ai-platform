@@ -34,7 +34,7 @@ fun EventIqPlanner(initialGuests: String) {
     LaunchedEffect(assets) {
         try {
             val loaded = withContext(Dispatchers.IO) {
-                val forest = BudgetForest(assets.open("budget.bin.gz"))
+                val forest = BudgetForest(assets.open("budget.forest"))
                 val rows = JSONArray(assets.open("venues.json").bufferedReader().use { it.readText() })
                 val listings = (0 until rows.length()).map { i ->
                     val row = rows.getJSONObject(i)

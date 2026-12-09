@@ -1,11 +1,21 @@
-# MICESCAPE / EventIQ portfolio APK
+# MICESCAPE / EventIQ
 
-Open the MICESCAPE project folder in Android Studio and install the Android SDK requested by Gradle.
+MICESCAPE is an Android event-planning portfolio demo. It opens with **Sign in as Demo**, which takes you straight to the dashboard with no credentials.
 
-1. Create or use a free Firebase project. Register Android application ID `com.aistudio.micescape.events` and enable Email/Password in Authentication. Configure a minimum password length of 12 in the Firebase password policy.
-2. Place its Android configuration at `app/google-services.json`. On Windows run `.\gradlew.bat assembleDebug` from the project folder.
-3. Install `app/build/outputs/apk/debug/app-debug.apk`. Sign up with a test email, open the verification link, then tap **I've verified my email**. Try signing out and signing back in.
+## Build and run
 
-Firebase authentication and opening listing source links need internet. The APK includes the budget model and Mumbai venue dataset. Event data and favorites are local to each account on each device. The six-city vendor directory uses fictional sample profiles. Mumbai venue recommendations use the separate bundled operator listing data and capacity matching. Budget estimates use a model fitted on synthetic event data.
+1. Open this folder in Android Studio. Use a JDK 17 or newer for Gradle and install the Android SDK requested during sync (API 36.1).
+2. Choose an Android device or emulator running API 24 or newer and click **Run**. To build an APK from Windows, run `gradlew.bat assembleDebug`. On macOS or Linux run `./gradlew assembleDebug`. The result is `app/build/outputs/apk/debug/app-debug.apk`.
+3. Tap **Sign in as Demo**. Use **Profile → Sign out of demo** to return to the welcome screen.
 
-For a demo, create and delete an event, switch cities and categories, favorite a vendor, and try the budget and venue tools. Repeat under a second verified account to check that local records are isolated. The original notebook and optional API remain in `backend/` for reproducibility. Run `python backend/export_android.py` with the backend requirements installed to regenerate the bundled planner assets.
+## Recruiter walkthrough
+
+1. Select **New Event**, enter event details, and save it as a draft or create an active event. Resume a draft from **Your events** and verify the dashboard updates after you create or delete an event.
+2. In **Vendors**, switch cities or categories, favorite a sample vendor, and use the favorites filter.
+3. In **AI Tools**, try a Wedding with 200 guests. Tap **Estimate budget** for an illustrative INR estimate, then **Find Mumbai venues** to get up to five listings ranked by capacity fit.
+
+Demo events and vendor favorites stay on the device between visits. Sign-in, event planning, vendor browsing, budget estimation, and venue matching run locally. External venue source links use the browser.
+
+## EventIQ model and data
+
+The APK includes a budget model trained on synthetic event data, 21 Mumbai venue listings with published capacity data, and a fictional six-city vendor directory. The training notebook and optional authenticated API are in `backend/`. The Android demo runs independently of that API. With the backend requirements installed, run `python backend/export_android.py` to regenerate the planner assets.

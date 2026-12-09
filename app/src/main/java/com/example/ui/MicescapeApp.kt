@@ -25,7 +25,6 @@ import kotlinx.coroutines.flow.collectLatest
 
 enum class MicescapeScreen {
     DASHBOARD,
-    EVENTS,
     VENDORS,
     CREATE_EVENT,
     AI_TOOLS,
@@ -190,30 +189,25 @@ fun MicescapeApp(
             when (currentScreen) {
                 MicescapeScreen.DASHBOARD -> DashboardScreen(
                     viewModel = viewModel,
-                    onNavigateToCreateEvent = { currentScreen = MicescapeScreen.CREATE_EVENT },
-                    onNavigateToVendors = { currentScreen = MicescapeScreen.VENDORS }
+                    onNavigateToCreateEvent = { currentScreen = MicescapeScreen.CREATE_EVENT }
                 )
                 MicescapeScreen.VENDORS -> VendorsScreen(
-                    viewModel = viewModel,
-                    onNavigateToCreateEvent = { currentScreen = MicescapeScreen.CREATE_EVENT }
+                    viewModel = viewModel
                 )
                 MicescapeScreen.CREATE_EVENT -> CreateEventScreen(
                     viewModel = viewModel,
-                    onEventCreated = { currentScreen = MicescapeScreen.DASHBOARD }
+                    onEventCreated = { currentScreen = MicescapeScreen.DASHBOARD },
+                    onExploreVenues = { currentScreen = MicescapeScreen.AI_TOOLS }
                 )
-                MicescapeScreen.AI_TOOLS -> AIToolsScreen(
-                    viewModel = viewModel,
-                    onNavigateToCreateEvent = { currentScreen = MicescapeScreen.CREATE_EVENT }
-                )
+                MicescapeScreen.AI_TOOLS -> {
+                    val form by viewModel.formState.collectAsState()
+                    AIToolsScreen(initialGuests = form.guestCountString)
+                }
                 MicescapeScreen.PROFILE -> ProfileScreen(
                     viewModel = viewModel,
                     onSignOut = { currentScreen = MicescapeScreen.DASHBOARD }
                 )
-                else -> DashboardScreen(
-                    viewModel = viewModel,
-                    onNavigateToCreateEvent = { currentScreen = MicescapeScreen.CREATE_EVENT },
-                    onNavigateToVendors = { currentScreen = MicescapeScreen.VENDORS }
-                )
+
             }
         }
     }

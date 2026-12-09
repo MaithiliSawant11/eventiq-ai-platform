@@ -29,15 +29,15 @@ import com.example.ui.viewmodel.MicescapeViewModel
 
 @Composable
 fun VendorsScreen(
-    viewModel: MicescapeViewModel,
-    onNavigateToCreateEvent: () -> Unit
+    viewModel: MicescapeViewModel
 ) {
     val vendors by viewModel.vendors.collectAsState()
     val selectedCategory by viewModel.selectedVendorCategory.collectAsState()
     val selectedLocation by viewModel.selectedLocation.collectAsState()
 
     var showLocationMenu by remember { mutableStateOf(false) }
-    var showBrochureDialog by remember { mutableStateOf(false) }
+    var favoritesOnly by remember { mutableStateOf(false) }
+    val results = if (favoritesOnly) vendors.filter { it.isFavorite } else vendors
 
     val categories = listOf(
         "All Vendors", "Caterers", "Decorators", "Mehendi",
@@ -48,19 +48,6 @@ fun VendorsScreen(
         "Bengaluru, Karnataka", "Mumbai, Maharashtra", "Delhi / NCR",
         "Jaipur, Rajasthan", "Hyderabad, Telangana", "Chennai, Tamil Nadu"
     )
-
-    if (showBrochureDialog) {
-        AlertDialog(
-            onDismissRequest = { showBrochureDialog = false },
-            title = { Text("Brochure Downloaded", fontWeight = FontWeight.Bold) },
-            text = { Text("Signature Decor by Anandita portfolio brochure has been downloaded to your enterprise workspace.") },
-            confirmButton = {
-                TextButton(onClick = { showBrochureDialog = false }) {
-                    Text("OK", fontWeight = FontWeight.Bold)
-                }
-            }
-        )
-    }
 
     LazyColumn(
         modifier = Modifier
@@ -80,7 +67,7 @@ fun VendorsScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Verified Vendors",
+                            text = "Vendor directory",
                             style = MaterialTheme.typography.headlineLarge.copy(
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -89,7 +76,7 @@ fun VendorsScreen(
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = "Connect with India's top-tier event specialists. Each vendor is vetted for quality, reliability, and enterprise-grade service standards.",
+                            text = "Browse sample listings by city and category. Tap the heart to save a favorite.",
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -181,143 +168,22 @@ fun VendorsScreen(
             }
         }
 
-        // Vendor Cards Grid/List
-        items(vendors) { vendor ->
+        item {
+            FilterChip(
+                selected = favoritesOnly,
+                onClick = { favoritesOnly = !favoritesOnly },
+                label = { Text("Favorites only") }
+            )
+        }
+        items(results, key = { it.id }) { vendor ->
             VendorCardItem(
                 vendor = vendor,
                 onToggleFavorite = { viewModel.toggleFavorite(vendor.id, vendor.isFavorite) }
             )
         }
 
-        // Become a Partner Banner Card
-        item {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                ),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().testTag("become_partner_card")
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Verified,
-                        contentDescription = "Verified Partner",
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(48.dp)
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "Become a Partner",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Are you a premium vendor? Join India's most exclusive event platform today.",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Button(
-                        onClick = { },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            contentColor = MaterialTheme.colorScheme.primary
-                        ),
-                        shape = RoundedCornerShape(20.dp)
-                    ) {
-                        Text("Register Now", fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-        }
-
-        // Featured Vendor Section
-        item {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                ),
-                shape = RoundedCornerShape(24.dp),
-                modifier = Modifier.fillMaxWidth().testTag("featured_vendor_card")
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text(
-                        text = "FEATURED VENDOR",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.secondary,
-                            letterSpacing = 1.sp
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Signature Decor by Anandita",
-                        style = MaterialTheme.typography.headlineMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Award-winning floral architect specializing in eco-conscious luxury installations for grand Indian weddings. Setting the gold standard in event aesthetics.",
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Button(
-                            onClick = onNavigateToCreateEvent,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary
-                            ),
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("View Portfolio", fontWeight = FontWeight.Bold)
-                        }
-
-                        OutlinedButton(
-                            onClick = { showBrochureDialog = true },
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text("Download Brochure", fontWeight = FontWeight.Bold)
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Featured Image
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(180.dp)
-                            .clip(RoundedCornerShape(16.dp))
-                    ) {
-                        AsyncImage(
-                            model = "https://lh3.googleusercontent.com/aida-public/AB6AXuCOk3XBjVRhr1-_my-_QQvIImoanvbIsrtlw4mEhIa8KAB8ykIgUEXeDaWqvQ3PYvc5ynoEKr_SS82h_NNKMZeCrU5ZkbCEbRTI1u0Efdq1eRhADEQR8yh7udHd6a8w9kFWMc_g84PWL2k384LRpKLIiGMYIKWmomIeOIDXS52pP_7m_TKBgd4D9ThQzAOXL6wjniHr5YS3dNR1SatPzYbW--7AhFB9J68XUGRMTAGWLfUqtM2wmO9Y",
-                            contentDescription = "Signature Decor",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                }
-            }
+        if (results.isEmpty()) {
+            item { Text("No listings match these filters.") }
         }
     }
 }
@@ -343,11 +209,11 @@ fun VendorCardItem(
                     .fillMaxWidth()
                     .height(180.dp)
             ) {
-                AsyncImage(
-                    model = vendor.imageUrl,
-                    contentDescription = vendor.name,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
+                Icon(
+                    imageVector = Icons.Default.Store,
+                    contentDescription = null,
+                    modifier = Modifier.align(Alignment.Center).size(38.dp),
+                    tint = MaterialTheme.colorScheme.primary
                 )
 
                 // Category Tag
@@ -405,30 +271,7 @@ fun VendorCardItem(
                         modifier = Modifier.weight(1f)
                     )
 
-                    Surface(
-                        color = Color(0xFFD1FAE5),
-                        shape = RoundedCornerShape(8.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Star,
-                                contentDescription = "Rating",
-                                tint = Color(0xFF006A63),
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Text(
-                                text = "${vendor.rating}",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF006A63)
-                                )
-                            )
-                        }
-                    }
+
                 }
 
                 Spacer(modifier = Modifier.height(6.dp))

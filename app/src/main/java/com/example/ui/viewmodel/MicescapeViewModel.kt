@@ -24,8 +24,7 @@ data class CreateEventFormState(
     val startTime: String = "",
     val city: String = "Bengaluru",
     val guestCountString: String = "",
-    val budgetEstimateString: String = "",
-    val currentStep: Int = 1
+    val budgetEstimateString: String = ""
 )
 
 class MicescapeViewModel(application: Application, uid: String, val userEmail: String) : AndroidViewModel(application) {
@@ -45,8 +44,12 @@ class MicescapeViewModel(application: Application, uid: String, val userEmail: S
     val userRole = "Verified account"
 
     // Vendors Stream
-    val vendors: StateFlow<List<VendorEntity>> = _selectedVendorCategory
-        .flatMapLatest { category -> repository.getVendorsByCategory(category) }
+    val vendors: StateFlow<List<VendorEntity>> = combine(
+        _selectedVendorCategory.flatMapLatest(repository::getVendorsByCategory),
+        _selectedLocation
+    ) { vendors, location ->
+        vendors.filter { it.id.startsWith("demo-") && it.location == location }
+    }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -61,14 +64,6 @@ class MicescapeViewModel(application: Application, uid: String, val userEmail: S
             initialValue = emptyList()
         )
 
-    // Payments Stream
-    val payments: StateFlow<List<PaymentEntity>> = repository.allPayments
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-
     // Create Event Form State
     private val _formState = MutableStateFlow(CreateEventFormState())
     val formState: StateFlow<CreateEventFormState> = _formState.asStateFlow()
@@ -76,18 +71,6 @@ class MicescapeViewModel(application: Application, uid: String, val userEmail: S
     // Toast notification state
     private val _userNotification = MutableSharedFlow<String>()
     val userNotification = _userNotification.asSharedFlow()
-
-    // Calculated Predicted Budget based on Guest Count and City
-    val predictedBudget: StateFlow<Double> = _formState.map { form ->
-        val guests = form.guestCountString.toIntOrNull() ?: 0
-        val multiplier = when (form.city.lowercase()) {
-            "mumbai", "delhi", "delhi / ncr" -> 4500.0
-            "bengaluru", "pune" -> 3500.0
-            "jaipur", "hyderabad", "chennai" -> 2800.0
-            else -> 2500.0
-        }
-        guests * multiplier
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0.0)
 
     fun selectVendorCategory(category: String) {
         _selectedVendorCategory.value = category
@@ -133,22 +116,28 @@ class MicescapeViewModel(application: Application, uid: String, val userEmail: S
         _formState.update { it.copy(budgetEstimateString = budget) }
     }
 
-    fun updateFormStep(step: Int) {
-        _formState.update { it.copy(currentStep = step) }
-    }
-
     fun saveEvent(isDraft: Boolean = false, onSuccess: () -> Unit) {
         val form = _formState.value
+        val enteredGuests = form.guestCountString.toIntOrNull()
+        val enteredBudget = form.budgetEstimateString.toDoubleOrNull()
+        if ((!isDraft && (form.eventName.isBlank() || form.eventType.isBlank() ||
+                form.primaryDate.isBlank() || form.startTime.isBlank() || enteredGuests == null)) ||
+            (form.guestCountString.isNotBlank() && (enteredGuests == null || enteredGuests <= 0)) ||
+            (form.budgetEstimateString.isNotBlank() && (enteredBudget == null || !enteredBudget.isFinite() || enteredBudget < 0))
+        ) {
+            viewModelScope.launch { _userNotification.emit("Enter the event details and a valid guest count and budget.") }
+            return
+        }
         val name = form.eventName.ifBlank { "Untitled Event" }
-        val guestCount = form.guestCountString.toIntOrNull() ?: 100
-        val budget = form.budgetEstimateString.toDoubleOrNull() ?: predictedBudget.value.let { if (it > 0) it else 500000.0 }
+        val guestCount = form.guestCountString.toIntOrNull() ?: 0
+        val budget = enteredBudget ?: 0.0
 
         val newEvent = EventEntity(
             id = "e_${System.currentTimeMillis()}",
             name = name,
             eventType = form.eventType.ifBlank { "Wedding" },
-            primaryDate = form.primaryDate.ifBlank { "Oct 25, 2024" },
-            startTime = form.startTime.ifBlank { "18:00" },
+            primaryDate = form.primaryDate.ifBlank { "Date to be decided" },
+            startTime = form.startTime.ifBlank { "Time to be decided" },
             city = form.city.ifBlank { "Bengaluru" },
             guestCount = guestCount,
             budgetEstimate = budget,
@@ -165,11 +154,8 @@ class MicescapeViewModel(application: Application, uid: String, val userEmail: S
         }
     }
 
-    fun reconcilePayments() {
-        viewModelScope.launch {
-            repository.reconcileAllPayments()
-            _userNotification.emit("All vendor payments reconciled!")
-        }
+    fun deleteEvent(event: EventEntity) {
+        viewModelScope.launch { repository.deleteEvent(event) }
     }
 
     fun deleteAccount(password: String, onError: (String) -> Unit) {

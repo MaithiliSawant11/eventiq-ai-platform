@@ -32,22 +32,16 @@ import java.util.Locale
 @Composable
 fun CreateEventScreen(
     viewModel: MicescapeViewModel,
-    onEventCreated: () -> Unit
+    onEventCreated: () -> Unit,
+    onExploreVenues: () -> Unit
 ) {
     val formState by viewModel.formState.collectAsState()
-    val predictedBudget by viewModel.predictedBudget.collectAsState()
 
     var eventTypeExpanded by remember { mutableStateOf(false) }
     var cityExpanded by remember { mutableStateOf(false) }
 
     val eventTypes = listOf("Wedding", "Engagement", "Haldi", "Sangeet", "Corporate", "Exhibition")
     val cities = listOf("Bengaluru", "Mumbai", "Delhi / NCR", "Pune", "Hyderabad", "Chennai", "Jaipur")
-
-    val indianCurrencyFormat = remember {
-        NumberFormat.getCurrencyInstance(Locale("en", "IN")).apply {
-            maximumFractionDigits = 0
-        }
-    }
 
     LazyColumn(
         modifier = Modifier
@@ -100,71 +94,6 @@ fun CreateEventScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
-            }
-        }
-
-        // 4-Step Progress Indicator
-        item {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-                ),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth().testTag("step_progress_indicator")
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val steps = listOf("Event Basics", "Venue & Logistics", "Guest List", "Vendor Matching")
-                    steps.forEachIndexed { index, stepName ->
-                        val stepNumber = index + 1
-                        val isActive = stepNumber <= formState.currentStep
-
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .clickable { viewModel.updateFormStep(stepNumber) }
-                                .padding(2.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        if (isActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow
-                                    )
-                                    .border(
-                                        2.dp,
-                                        if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                        CircleShape
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "$stepNumber",
-                                    style = MaterialTheme.typography.labelLarge.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                text = stepName,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 11.sp,
-                                    fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            )
-                        }
-                    }
-                }
             }
         }
 
@@ -257,9 +186,9 @@ fun CreateEventScreen(
                             value = formState.primaryDate,
                             onValueChange = { viewModel.updateFormDate(it) },
                             label = { Text("Primary Date") },
-                            placeholder = { Text("Oct 25, 2024") },
+                            placeholder = { Text("DD MMM YYYY") },
                             trailingIcon = {
-                                Icon(Icons.Default.CalendarMonth, contentDescription = "Select date")
+                                Icon(Icons.Default.CalendarMonth, contentDescription = null)
                             },
                             modifier = Modifier
                                 .weight(1f)
@@ -274,7 +203,7 @@ fun CreateEventScreen(
                             label = { Text("Start Time") },
                             placeholder = { Text("18:00") },
                             trailingIcon = {
-                                Icon(Icons.Default.Schedule, contentDescription = "Select time")
+                                Icon(Icons.Default.Schedule, contentDescription = null)
                             },
                             modifier = Modifier
                                 .weight(1f)
@@ -417,7 +346,7 @@ fun CreateEventScreen(
                     ),
                     modifier = Modifier.testTag("create_event_submit_button")
                 ) {
-                    Text("Continue / Create Event", fontWeight = FontWeight.Bold)
+                    Text("Create event", fontWeight = FontWeight.Bold)
                     Spacer(modifier = Modifier.width(6.dp))
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
@@ -428,258 +357,9 @@ fun CreateEventScreen(
             }
         }
 
-        // AI Tool Sidebar Section - Utsav AI Budget Planner
         item {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer
-                ),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth().testTag("utsav_ai_budget_planner")
-            ) {
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Surface(
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            shape = RoundedCornerShape(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = "AI Tool",
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier
-                                    .padding(4.dp)
-                                    .size(16.dp)
-                            )
-                        }
-                        Text(
-                            text = "AI TOOL",
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                letterSpacing = 1.sp
-                            )
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "Utsav AI Budget Planner",
-                        style = MaterialTheme.typography.headlineSmall.copy(
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary
-                        )
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = "Our neural engine predicts regional pricing trends based on thousands of recent Indian events.",
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    )
-
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    // Budget Prediction Container
-                    Surface(
-                        color = Color.Black.copy(alpha = 0.2f),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "Predicted Range",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        color = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                )
-                                Text(
-                                    text = if (predictedBudget > 0) indianCurrencyFormat.format(predictedBudget) else "₹ 0",
-                                    style = MaterialTheme.typography.titleLarge.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.secondaryContainer
-                                    )
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
-                            HorizontalDivider(color = Color.White.copy(alpha = 0.15f))
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "Confidence Score",
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        fontStyle = androidx.compose.ui.text.font.FontStyle.Italic
-                                    )
-                                )
-                                Text(
-                                    text = "High (89%)",
-                                    style = MaterialTheme.typography.labelMedium.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(12.dp))
-
-                            // Breakdown Bar
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text(
-                                    text = "Catering (35%)",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
-                                        color = Color.White.copy(alpha = 0.7f)
-                                    )
-                                )
-                                Text(
-                                    text = "Decor (20%)",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontSize = 10.sp,
-                                        color = Color.White.copy(alpha = 0.7f)
-                                    )
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(4.dp))
-
-                            // Progress Multi-bar
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(6.dp)
-                                    .clip(RoundedCornerShape(3.dp))
-                                    .background(Color.White.copy(alpha = 0.1f))
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .weight(0.35f)
-                                        .fillMaxHeight()
-                                        .background(MaterialTheme.colorScheme.secondaryContainer)
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .weight(0.20f)
-                                        .fillMaxHeight()
-                                        .background(Color(0xFFEDBF7F))
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .weight(0.45f)
-                                        .fillMaxHeight()
-                                        .background(Color.White.copy(alpha = 0.4f))
-                                )
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = "*Estimates include luxury tax and service charges typical for metro venues.",
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 10.sp,
-                            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                        )
-                    )
-                }
-            }
-        }
-
-        // Verified Premium Venues Visualizer Card
-        item {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-                ),
-                shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth().testTag("verified_venues_card")
-            ) {
-                Column {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(160.dp)
-                    ) {
-                        AsyncImage(
-                            model = "https://lh3.googleusercontent.com/aida-public/AB6AXuDx-LhDujTTPy3eftJHtM7V0uAmr7TQIaNso9o8TW7WwVWZKqO1Yk12sMg9LWAGjdyHCtqdQZG9LKOZQeOoFnYH9PV9K0eGS06EELR12VMt9Pb6pUseLVRP3GnYxwVuMA28K-yed4AKOARauik0yjEMFjzU-7eufqil32DgjLaDuCCu6_crMWmQorJ46MyroDFZHFZP7P69kOFEq02enP9ZHlnAao8rcv1EVaBe8OaD-Ko8Q3hHxoxE",
-                            contentDescription = "Verified Premium Venues",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-
-                        Surface(
-                            color = Color.Black.copy(alpha = 0.6f),
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier
-                                .padding(12.dp)
-                                .align(Alignment.BottomStart)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Verified,
-                                    contentDescription = "Verified",
-                                    tint = Color.White,
-                                    modifier = Modifier.size(14.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "Verified Premium Venues",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        color = Color.White,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                )
-                            }
-                        }
-                    }
-
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Local Market Intelligence",
-                            style = MaterialTheme.typography.titleMedium.copy(
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            text = "Recommended venues in your selected city based on guest count capacity and historical ratings.",
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-                        OutlinedButton(
-                            onClick = { },
-                            shape = RoundedCornerShape(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("Explore Venues", fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
+            OutlinedButton(onClick = onExploreVenues, modifier = Modifier.fillMaxWidth()) {
+                Text("Open budget and venue planner")
             }
         }
     }

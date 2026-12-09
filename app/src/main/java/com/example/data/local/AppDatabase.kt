@@ -29,81 +29,31 @@ abstract class AppDatabase : RoomDatabase() {
         }
 
         suspend private fun populateDatabase(dao: MicescapeDao) {
-            // Seed Vendors from mockup
-            val initialVendors = listOf(
-                VendorEntity(
-                    id = "v1",
-                    name = "Royal Mysore Caterers",
-                    category = "Caterers",
-                    rating = 4.8f,
-                    description = "Specialists in South Indian Temple-style and Contemporary Multi-cuisine menus.",
-                    priceRange = "₹5,000 - ₹8,000 / plate",
-                    location = "Indiranagar, Bengaluru",
-                    imageUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuABwhbCQOawyJ7GgszY3NCVodSNHLCjyQmq2yc7i1BuV4Q-fByykCoLpRkTP3BSvd8KNEWEiO-KBYfayld3CDaFVO0rtyAJP_BEsuvM-S3knM5lE9X5o7w67TuefS91xst6MiLmfvAM20nVUK1e_V3aKUwR1S37sSNxlaCfHF22YZwQqbRmwtZD8PWm2uezFF1jpz3NvYu3O_ANigK31SfYzxFUvOCDYwMyeuUWjtMgs2SEu-koGQAV"
-                ),
-                VendorEntity(
-                    id = "v2",
-                    name = "Vismaya Floral Arts",
-                    category = "Decorators",
-                    rating = 4.9f,
-                    description = "Bespoke floral installations and traditional Mandap concepts for premium events.",
-                    priceRange = "₹2,50,000 - ₹15,00,000",
-                    location = "Sadashivanagar, Bengaluru",
-                    imageUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuDrVL9WGlyelms-iU-I1k_hdeDMUtsI6Ys-HM3Wua65dlaHKS-WfzklixeEMjqItE2L9oLTTqZK6ib25b4Gul3Ak0amdxRAeqgY_qj2brn0FwEBYSpctjoZM1HS71q614wTyP17a2FJ5Ka6JaJBg6t0f0Z3ZEAAxYbmVadwaEDOwPuzqY1FeXR5GCsSyC0SsoOKbCC5ePNQZ6sP1wtK2Ph3GPPXNlCfl9wKAFWxt8o6vo5ArAwhEFJ6"
-                ),
-                VendorEntity(
-                    id = "v3",
-                    name = "Nikita Henna Studio",
-                    category = "Mehendi",
-                    rating = 4.7f,
-                    description = "Fusion styles, organic henna, and rapid application for large-scale events.",
-                    priceRange = "₹15,000 - ₹45,000",
-                    location = "Jayanagar, Bengaluru",
-                    imageUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuCSdHZnN9ye1utt20rxCYzcqy7-TN5Hy6R87eCNASfhTXsTAFlDUlmsXG407fu6ihjU-u2-XWyQCrsgEz5jVpIJrgn1jxd_SZ82uTZeden8MIB8K75LBrUogaDrGfSwaa-PZ4EZ3-V1sKT29QNu_o_MyzpKt9xpmYU50O_J30W3zFbPgrxUpxHXDO79t3EVROHiVJottoOs9H0Cs-E038rNTdZEWAaR0pK3XGmL2g7smfOPt6c3WOMI"
-                ),
-                VendorEntity(
-                    id = "v4",
-                    name = "Glow & Grace",
-                    category = "Makeup Artists",
-                    rating = 4.8f,
-                    description = "HD Airbrush makeup and traditional bridal transformations for all skin tones.",
-                    priceRange = "₹35,000 - ₹75,000",
-                    location = "Koramangala, Bengaluru",
-                    imageUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuDfPYGPIlbZqx13mD2-JY-HsuDuKRl_n1mm7xUBPDqJsJWoj6qkO5ylCu2j48IH9YCysiOiiPHY4k3QW_mYpOXdmJcqXI1U0Ree0-KruM31P6RZwXrPQT8LVeL7oSs3QT_qkptQAnqSzKnDIIOjlNMDU2BegaUM3fbzCvAGXBWfxZdJLJqCUbLDc81yeX1Nn6MrwOFGs2EoYqmWsIgb3elpl9wP0rSn9ntDrUksEjrQc3Q6VLXVABEl"
-                ),
-                VendorEntity(
-                    id = "v5",
-                    name = "Eternal Frames",
-                    category = "Photographers",
-                    rating = 5.0f,
-                    description = "Candid storytelling and cinematic wedding films with a focus on emotional depth.",
-                    priceRange = "₹1,20,000 - ₹3,00,000",
-                    location = "Whitefield, Bengaluru",
-                    imageUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuDdUsanD-Ulro28lpfFUNZgukVSs2r61vgBEQ2dLhNOhBpLDyzvRl_XVra9rgydI3zMEHhhseTp8cK68o717NUll43w9DCN3NS5Zf5xS9cp_xnTzCCVHKb4R9Ek27OIdYRTzoWIC3fSxG3QLycoO5HEGwWD6DUg8vFxKDPVVwyPQYlqECOw24p-jSgKklVqDHf81PVlEgQGeJKLrV4FMd-fCxDmmb28LIVKdXPNmKZVSwKtXBwz5TXj"
-                ),
-                VendorEntity(
-                    id = "v6",
-                    name = "Urban Utsav Designs",
-                    category = "Theme Decor",
-                    rating = 4.6f,
-                    description = "Specialists in fusion-themed events and modern corporate-social crossovers.",
-                    priceRange = "₹4,00,000 - ₹10,00,000",
-                    location = "HSR Layout, Bengaluru",
-                    imageUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuD_YDmIyNoMHAdXaqN4XQFBnh7agRpq6TXrs1dI8yh8LjfeL9TRbQe9Bhgr1iM3RjSu_y_J0xCSe6lTQYjRZ9mjuYj8_4fM842VhVlzbbG6Ij94TWKyJqV9dNFfQwSfd9jozQ_MLnl4cjlo5kUDKgyCPQg5-ljKjH5MMsqK1l5yexkh3a0RP2v4rAkk1k_d6qAspDQsqsDdeyFx_UvpdATjbHnAxJZNzB0Aa1XIQ84v_Nvx9ZbI6Pkp"
-                ),
-                VendorEntity(
-                    id = "v7",
-                    name = "Dilli Durbar Feasts",
-                    category = "Caterers",
-                    rating = 4.8f,
-                    description = "Authentic North Indian cuisines, specializing in Tandoori and Awadhi delicacies.",
-                    priceRange = "₹6,000 - ₹9,500 / plate",
-                    location = "Malleshwaram, Bengaluru",
-                    imageUrl = "https://lh3.googleusercontent.com/aida-public/AB6AXuBxnA-OOf6SxL01J6-OBFD1UdqswAlEg7Kfc8cqiqRVezjtM08FM1o-TeEGMpuPI7oJHq0fCIxkrOrPP-UQ0C3PJ4lZku9Waz3ZBgePqCMvxuy7FZiq-iduYrha9Lch9yjJt19l--JD9rTullx8fIPuH4IRg736yNln6T8CP6QLTmCkGl3dtSOJVMUKrA0ZvN1TB0qnZFQJS6qXu8NR-nPMvV-qE-y-6y3Eg-QT487S4st7FqDk87rz"
-                )
+            val locations = listOf(
+                "Bengaluru, Karnataka", "Mumbai, Maharashtra", "Delhi / NCR",
+                "Jaipur, Rajasthan", "Hyderabad, Telangana", "Chennai, Tamil Nadu"
             )
-            dao.insertVendors(initialVendors)
-
+            val services = linkedMapOf(
+                "Caterers" to "Event Catering", "Decorators" to "Floral Decor",
+                "Mehendi" to "Mehendi Studio", "Makeup Artists" to "Bridal Makeup",
+                "Photographers" to "Event Photography", "Theme Decor" to "Theme Styling"
+            )
+            val catalog = locations.flatMapIndexed { cityIndex, location ->
+                val city = location.substringBefore(',')
+                services.entries.mapIndexed { serviceIndex, (category, service) ->
+                    VendorEntity(
+                        id = "demo-$cityIndex-$serviceIndex",
+                        name = "$city $service",
+                        category = category,
+                        rating = 0f,
+                        description = "Example listing for exploring the vendor directory.",
+                        priceRange = "Pricing unavailable",
+                        location = location,
+                        imageUrl = ""
+                    )
+                }
+            }
+            dao.insertVendors(catalog)
         }
     }
 }

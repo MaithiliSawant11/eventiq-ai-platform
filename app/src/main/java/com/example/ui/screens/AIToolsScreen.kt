@@ -20,8 +20,7 @@ import com.example.ui.viewmodel.MicescapeViewModel
 
 @Composable
 fun AIToolsScreen(
-    viewModel: MicescapeViewModel,
-    onNavigateToCreateEvent: () -> Unit
+    initialGuests: String
 ) {
     LazyColumn(
         modifier = Modifier
@@ -43,7 +42,7 @@ fun AIToolsScreen(
                     )
                     Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "AI Orchestration Suite",
+                        text = "EventIQ Planner",
                         style = MaterialTheme.typography.headlineLarge.copy(
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -53,7 +52,7 @@ fun AIToolsScreen(
                 }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Smart predictive intelligence tailored for Indian weddings, corporate launches, and MICE events.",
+                    text = "Estimate a budget and look up Mumbai venues by guest capacity.",
                     style = MaterialTheme.typography.bodyMedium.copy(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -61,94 +60,6 @@ fun AIToolsScreen(
             }
         }
 
-        item { EventIqPlanner() }
-
-        // Quick AI Preset Cards
-        item {
-            Text(
-                text = "Specialized Indian Event Modules",
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            )
-        }
-
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                AiPresetCard(
-                    icon = Icons.Default.CalendarToday,
-                    title = "Auspicious Date (Muhurat) Planner",
-                    desc = "Analyze 2024-2025 Hindu calendar dates with vendor demand forecast."
-                )
-                AiPresetCard(
-                    icon = Icons.Default.Restaurant,
-                    title = "Regional Menu Architect",
-                    desc = "Auto-balance Jain, Vegan, South Indian & Mughlai cuisine ratios."
-                )
-                AiPresetCard(
-                    icon = Icons.Default.Map,
-                    title = "City Pricing Index Matrix",
-                    desc = "Compare vendor rates across Mumbai, Delhi, Jaipur, and Bengaluru."
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun AiPresetCard(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    desc: String
-) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest
-        ),
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = desc,
-                    style = MaterialTheme.typography.bodySmall.copy(
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                )
-            }
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = "Open",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+        item { EventIqPlanner(initialGuests) }
     }
 }

@@ -1,19 +1,11 @@
-# MICESCAPE / EventIQ
-Open this directory in Android Studio. Install the SDK requested by Gradle. Start the backend on your computer with Python 3.12 in a virtual environment, from the repository root:
+# MICESCAPE / EventIQ portfolio APK
 
-    python -m pip install -r backend/requirements.txt
-    python -m uvicorn backend.api:app --host 127.0.0.1 --port 8000
+Open the MICESCAPE project folder in Android Studio and install the Android SDK requested by Gradle.
 
-Run the debug app on the standard Android emulator. Open AI Tools and try Find Mumbai venues for 200 guests. API documentation is at http://localhost:8000/docs. Models run locally with no paid API or hosting. The budget and success models use synthetic event data. Mumbai venue prices are unavailable.
+1. Create or use a free Firebase project. Register Android application ID `com.aistudio.micescape.events` and enable Email/Password in Authentication. Configure a minimum password length of 12 in the Firebase password policy.
+2. Place its Android configuration at `app/google-services.json`. On Windows run `.\gradlew.bat assembleDebug` from the project folder.
+3. Install `app/build/outputs/apk/debug/app-debug.apk`. Sign up with a test email, open the verification link, then tap **I've verified my email**. Try signing out and signing back in.
 
-A physical device can use USB debugging with adb reverse tcp:8000 tcp:8000 and eventiqUrl=http://127.0.0.1:8000 in local Gradle user properties. For a release supply an HTTPS eventiqUrl Gradle property plus KEYSTORE_PATH, STORE_PASSWORD and KEY_PASSWORD environment variables and your upload alias as configured in app/build.gradle.kts. Other inherited planning modules are separate from the three EventIQ endpoints.
+Firebase authentication and opening listing source links need internet. The APK includes the budget model and Mumbai venue dataset. Event data and favorites are local to each account on each device. The six-city vendor directory uses fictional sample profiles. Mumbai venue recommendations use the separate bundled operator listing data and capacity matching. Budget estimates use a model fitted on synthetic event data.
 
-## Accounts and release configuration
-
-Register Android application ID `com.aistudio.micescape.events` in your Firebase project and enable the Email/Password provider. Put the downloaded Android configuration in `app/google-services.json`. Set your Firebase password policy to require at least 12 characters. The app requires email verification before opening the dashboard. Profiles show the signed-in email, and event records, favorites and payment records are stored per account on the device.
-
-Set `FIREBASE_PROJECT_ID` on the API host to the same Firebase project ID. For local PowerShell testing, set `$env:FIREBASE_PROJECT_ID = "your-project-id"` before starting Uvicorn. The API validates Firebase ID tokens against Google's public keys. Health remains public. Use a throwaway test account for local HTTP and HTTPS on the public backend.
-
-The Docker build context is the repository root and the Dockerfile is `backend/Dockerfile`. Configure the host's port and `FIREBASE_PROJECT_ID`. Set the Android release `eventiqUrl` property to the verified HTTPS URL and make the signed bundle with `gradlew bundleRelease`.
-
-Before submitting to Play, test signup, unverified access denial, email verification, wrong password, reset, sign-out, two-account data isolation, account deletion, and API denial without a token. Publish the external account deletion page and privacy policy, complete Play's data disclosure, and verify the signed bundle on a real device. The in-app deletion clears that account's database on the current device. Local records do not sync across devices.
+For a demo, create and delete an event, switch cities and categories, favorite a vendor, and try the budget and venue tools. Repeat under a second verified account to check that local records are isolated. The original notebook and optional API remain in `backend/` for reproducibility. Run `python backend/export_android.py` with the backend requirements installed to regenerate the bundled planner assets.
